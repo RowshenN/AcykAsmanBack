@@ -1,15 +1,10 @@
 var Sequelize = require("sequelize");
-const { Admin, UserVerification } = require("../../models/index.js");
-var sequelize = require("../../config/db");
+const { Admin } = require("../../models/index.js");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const Func = require("../functions/functions");
 const Op = Sequelize.Op;
 const fs = require("fs");
-
-const axios = require("axios");
-
-const BASE_URL = "http://216.250.12.24:6415";
 
 const getAll = async (req, res) => {
   const { active, deleted, name } = req.query;

@@ -5,7 +5,7 @@ const { About } = require("../../models/index.js");
 const fs = require("fs");
 
 const getAll = async (req, res) => {
-  const { name, active, deleted } = req.query;
+  const { name, order, deleted } = req.query;
 
   const Title =
     name &&
@@ -22,15 +22,12 @@ const getAll = async (req, res) => {
         }
       : null);
 
-  const Active =
-    active &&
-    (active
-      ? {
-          active: active,
-        }
-      : {
-          active: true,
-        });
+  const Order = order
+    ? order == 1
+      ? ["order", "ASC"]
+      : ["order", "DESC"]
+    : ["order", "ASC"];
+
   const Deleted =
     deleted &&
     (deleted
@@ -43,9 +40,9 @@ const getAll = async (req, res) => {
 
   About.findAll({
     where: {
-      [Op.and]: [Title, Active, Deleted],
+      [Op.and]: [Title, Deleted],
     },
-    order: [["id", "DESC"]],
+    order: [Order],
   })
     .then((data) => {
       res.json(data);
@@ -98,7 +95,8 @@ const create = async (req, res) => {
 };
 
 const update = async (req, res) => {
-  const { name_tm, name_ru, name_en, text_tm, text_ru, text_en, id } = req.body;
+  const { name_tm, name_ru, name_en, text_tm, text_ru, text_en, order, id } =
+    req.body;
 
   const data = await About.findOne({ where: { id: id } });
   if (!data) {
@@ -112,6 +110,7 @@ const update = async (req, res) => {
         text_tm,
         text_ru,
         text_en,
+        order,
       },
       {
         where: {
@@ -126,6 +125,58 @@ const update = async (req, res) => {
         console.log(err);
         res.json("update About:", err);
       });
+  }
+};
+
+const Delete = async (req, res) => {
+  const { id } = req.params;
+  const data = await About.findOne({ where: { id } });
+  if (data) {
+    About.update(
+      {
+        deleted: true,
+      },
+      {
+        where: {
+          id,
+        },
+      }
+    )
+      .then(() => {
+        res.json("deleted!");
+      })
+      .catch((err) => {
+        console.log(err);
+        res.json({ err: err });
+      });
+  } else {
+    res.json("Bu Id Boyuncha About yok!");
+  }
+};
+
+const unDelete = async (req, res) => {
+  const { id } = req.params;
+  const data = await About.findOne({ where: { id } });
+  if (data) {
+    About.update(
+      {
+        deleted: false,
+      },
+      {
+        where: {
+          id,
+        },
+      }
+    )
+      .then(() => {
+        res.json("deleted!");
+      })
+      .catch((err) => {
+        console.log(err);
+        res.json({ err: err });
+      });
+  } else {
+    res.json("Bu Id Boyuncha About yok!");
   }
 };
 
@@ -153,4 +204,6 @@ exports.getAll = getAll;
 exports.getOne = getOne;
 exports.create = create;
 exports.update = update;
+exports.Delete = Delete;
+exports.unDelete = unDelete;
 exports.Destroy = Destroy;

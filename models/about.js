@@ -1,7 +1,5 @@
-'use strict';
-const {
-  Model
-} = require('sequelize');
+"use strict";
+const { Model } = require("sequelize");
 module.exports = (sequelize, DataTypes) => {
   class About extends Model {
     /**
@@ -13,16 +11,21 @@ module.exports = (sequelize, DataTypes) => {
       // define association here
     }
   }
-  About.init({
-    name_tm: DataTypes.STRING,
-    name_ru: DataTypes.STRING,
-    name_en: DataTypes.STRING,
-    text_tm: DataTypes.TEXT,
-    text_ru: DataTypes.TEXT,
-    text_en: DataTypes.TEXT
-  }, {
-    sequelize,
-    modelName: 'About',
-  });
+  About.init(
+    {
+      name_tm: DataTypes.STRING,
+      name_ru: DataTypes.STRING,
+      name_en: DataTypes.STRING,
+      text_tm: DataTypes.TEXT,
+      text_ru: DataTypes.TEXT,
+      text_en: DataTypes.TEXT,
+      order: DataTypes.INTEGER,
+      deleted: DataTypes.BOOLEAN,
+    },
+    {
+      sequelize,
+      modelName: "About",
+    }
+  );
   return About;
 };

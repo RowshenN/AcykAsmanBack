@@ -2,13 +2,46 @@ var Sequelize = require("sequelize");
 const { Banner } = require("../../models/index.js");
 const Op = Sequelize.Op;
 const fs = require("fs");
+const { upl } = require("../functions/fileUploads.js");
 
 const getAll = async (req, res) => {
-  const { type } = req.query;
+  const { type, order, deleted, name } = req.query;
   const Type = type && type ? { type: type } : null;
+
+  const Title =
+    name &&
+    (name?.length > 0
+      ? {
+          [Op.or]: [
+            { title_tm: { [Op.iLike]: `%${name}%` } },
+            { title_ru: { [Op.iLike]: `%${name}%` } },
+            { title_en: { [Op.iLike]: `%${name}%` } },
+            { text_tm: { [Op.iLike]: `%${name}%` } },
+            { text_ru: { [Op.iLike]: `%${name}%` } },
+            { text_en: { [Op.iLike]: `%${name}%` } },
+          ],
+        }
+      : null);
+
+  const Order = order
+    ? order == 1
+      ? ["order", "ASC"]
+      : ["order", "DESC"]
+    : ["order", "ASC"];
+
+  const Deleted =
+    deleted &&
+    (deleted
+      ? {
+          deleted: deleted,
+        }
+      : {
+          deleted: false,
+        });
+
   Banner.findAll({
-    order: [["id", "DESC"]],
-    where: Type,
+    order: [Order],
+    where: { [Op.and]: [Title, Type, Deleted] },
   })
     .then((data) => {
       res.json(data);
@@ -57,31 +90,23 @@ const create = async (req, res) => {
   console.log("filessss>>>>>>", typeof files);
   console.log("files", files);
 
-  let imgs = [];
-  const upl = (img) => {
-    let randomNumber = Math.floor(Math.random() * 999999999999);
-    let img_direction = `./uploads/banner/` + randomNumber + `${img.name}`;
-    fs.writeFile(img_direction, img.data, function (err) {
-      console.log(err);
-    });
-    imgs.push({
-      img: img_direction,
-      title_tm,
-      title_ru,
-      title_en,
-      text_tm,
-      text_ru,
-      text_en,
-      link,
-      type,
-    });
-  };
+  let img = "";
 
-  files?.map((item) => {
-    upl(item);
-  });
+  if (files?.length > 0) {
+    img = await upl(files[0], "banner");
+  }
 
-  Banner.bulkCreate(imgs, { returning: true })
+  Banner.create({
+    title_tm,
+    title_ru,
+    title_en,
+    text_tm,
+    text_ru,
+    text_en,
+    link,
+    type,
+    img,
+  })
     .then(async (data) => {
       res.json(data);
     })
@@ -102,6 +127,8 @@ const update = async (req, res) => {
     text_en,
     link,
     type,
+    order,
+    deleted,
   } = req.body;
 
   const files =
@@ -109,36 +136,17 @@ const update = async (req, res) => {
   console.log("filessss>>>>>>", typeof files);
   console.log("files", files);
 
-  let imgs = [];
-  const upl = (img) => {
-    let randomNumber = Math.floor(Math.random() * 999999999999);
-    let img_direction = `./uploads/banner/` + randomNumber + `${img?.name}`;
-    fs.writeFile(img_direction, img?.data, function (err) {
-      console.log(err);
-    });
-    imgs.push({
-      img: img_direction,
-      title_tm,
-      title_ru,
-      title_en,
-      text_tm,
-      text_ru,
-      text_en,
-      link,
-      type,
-    });
-  };
+  let img = "";
 
-  req?.files &&
-    files?.map((item) => {
-      upl(item);
-    });
+  if (files?.length > 0) {
+    img = await upl(files[0], "banner");
+  }
 
   const data = await Banner.findOne({ where: { id: id } });
   if (!data) {
     res.json("Bu Id boyuncha Banner yok!");
   } else {
-    imgs.length > 0 && fs.unlink(data.img, (err) => console.log(err));
+    img.length > 0 && fs.unlink(data.img, (err) => console.log(err));
     Banner.update(
       {
         title_tm,
@@ -149,7 +157,9 @@ const update = async (req, res) => {
         text_en,
         link,
         type,
-        img: imgs.length > 0 ? imgs[0]?.img : data.img,
+        order,
+        deleted,
+        img: img.length > 0 ? img : data.img,
       },
       {
         where: {
@@ -171,6 +181,8 @@ const Destroy = async (req, res) => {
   const { id } = req.params;
   let data = await Banner.findOne({ where: { id } });
   if (data) {
+    data.img.length > 0 && fs.unlink(data.img, (err) => console.log(err));
+
     Banner.destroy({
       where: {
         id,
