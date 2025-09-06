@@ -59,6 +59,7 @@ router.get(
   AdminControllers.getOne,
   cache.set
 );
+
 router.post("/admin/create", AdminControllers.create);
 router.post("/admin/login", AdminControllers.login);
 router.patch("/admin/update", verifyToken, AdminControllers.update);
